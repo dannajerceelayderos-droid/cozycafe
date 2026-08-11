@@ -1,0 +1,167 @@
+/* ============================================================
+   COZY CAFÉ — DESIGN SYSTEM
+   Soft hand-painted illustration · muted pastels · warm light
+   ============================================================ */
+
+:root {
+  /* --- Core palette (muted pastels) --- */
+  --cream:        #f8efdd;
+  --ivory:        #fdf7ea;
+  --beige:        #efe2c9;
+  --caramel:      #c98b5e;
+  --caramel-deep: #a86a43;
+  --wood:         #d9b48a;
+  --wood-deep:    #b98f63;
+  --sage:         #a7bd97;
+  --sage-deep:    #7e9a6e;
+  --mint:         #c4ddc9;
+  --pink:         #e7b4ad;
+  --pink-deep:    #d98f88;
+  --peach:        #f0c3a0;
+  --yellow:       #f4d9a0;
+  --paleblue:     #b9d1da;
+  --sky:          #cfe4ea;
+
+  /* --- Ink / text (never pure black) --- */
+  --ink:        #5b4636;
+  --ink-soft:   #7c6754;
+  --ink-faint:  #a08a74;
+  --ink-invert: #fdf7ea;
+
+  /* --- Surfaces --- */
+  --panel:        #fdf8ec;
+  --panel-warm:   #f7ead2;
+  --panel-line:   #e6d4b4;
+  --card:         #fffdf6;
+
+  /* --- Accent semantic --- */
+  --coin:      #e8b45a;
+  --coin-deep: #c98f36;
+  --heart:     #e08a86;
+  --star:      #f2c14e;
+  --good:      #86a86e;
+  --bad:       #d99277;
+
+  /* --- Shadows (soft, warm, never harsh) --- */
+  --shadow-sm: 0 2px 6px rgba(120, 86, 54, 0.10);
+  --shadow-md: 0 8px 20px rgba(120, 86, 54, 0.14);
+  --shadow-lg: 0 18px 44px rgba(120, 86, 54, 0.20);
+  --shadow-inset: inset 0 2px 4px rgba(120, 86, 54, 0.10);
+
+  /* --- Radii (organic, generous) --- */
+  --r-sm: 12px;
+  --r-md: 20px;
+  --r-lg: 30px;
+  --r-xl: 42px;
+
+  /* --- Type --- */
+  --font-head: 'Baloo 2', 'Nunito', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, -apple-system, sans-serif;
+
+  /* --- Motion --- */
+  --ease-soft: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: var(--cream);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-head);
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0;
+  letter-spacing: 0.2px;
+}
+
+button {
+  font-family: var(--font-head);
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+/* ---- Painterly grain overlay applied to painted surfaces ---- */
+.grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+  opacity: 0.35;
+}
+
+/* ---- Reusable painted panel ---- */
+.panel {
+  position: relative;
+  background: var(--panel);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+  border: 1.5px solid var(--panel-line);
+}
+
+/* ---- Pill button ---- */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--panel-warm);
+  box-shadow: var(--shadow-sm), inset 0 -3px 0 rgba(120, 86, 54, 0.10);
+  transition: transform 0.18s var(--ease-soft), box-shadow 0.18s var(--ease-out), background 0.2s;
+  user-select: none;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(1px); box-shadow: var(--shadow-inset); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+.btn.primary {
+  background: linear-gradient(180deg, var(--peach), var(--caramel));
+  color: #fff;
+  box-shadow: var(--shadow-md), inset 0 -3px 0 rgba(140, 80, 40, 0.25);
+}
+.btn.sage { background: linear-gradient(180deg, var(--mint), var(--sage)); color: #3f5236; }
+.btn.ghost { background: transparent; box-shadow: none; }
+
+/* ---- Scrollbar ---- */
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: var(--wood); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+/* ---- Utility ---- */
+.coin-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--font-head); font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.001ms !important; transition-duration: 0.05s !important; }
+}
+.reduce-motion * { animation: none !important; }
+.reduce-motion .no-rm-hide { animation: revert !important; }
