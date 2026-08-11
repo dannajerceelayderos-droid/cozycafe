@@ -67,3 +67,33 @@ components.
 Soft painterly cozy-café illustration — cream, caramel, sage, dusty pink,
 warm sunlight — cute but sophisticated, never a dashboard or a pixel-art farm.
 The UI is meant to feel like it belongs inside the illustrated world.
+
+## Cloud saves (Convex)
+
+Progress always saves to the browser via localStorage. With Convex configured, the main menu asks
+first-time visitors to either sign in (email + password — their café follows them across devices,
+newest save wins) or play as a guest (this browser only). The guest choice is remembered per
+device, and guests can sign in later from "☁️ Cloud Save" — their local café is adopted by the
+account on first sign-in.
+
+### Local development
+
+```bash
+npx convex dev        # starts/creates the local backend, writes VITE_CONVEX_URL to .env.local
+npm run dev           # in another terminal
+```
+
+Convex is required: without `VITE_CONVEX_URL` baked into the build, the game throws a clear error
+at startup instead of silently running local-only. (For the single-file build, run `npx convex dev`
+first so `.env.local` carries the URL.)
+
+### Deploying
+
+1. Create a Convex account and link the project: `npx convex login && npx convex dev` (choose
+   "create a new project"), then `npx @convex-dev/auth` to set the auth keys on the prod deployment.
+2. In Vercel, add a `CONVEX_DEPLOY_KEY` environment variable (Convex dashboard → Settings →
+   Deploy keys → production).
+3. Deploy. `vercel.json` runs `npx convex deploy --cmd 'npm run build'`, which pushes the backend
+   and injects the production `VITE_CONVEX_URL` into the frontend build.
+
+Note: until `CONVEX_DEPLOY_KEY` is set, Vercel builds will fail — set it before the next deploy.

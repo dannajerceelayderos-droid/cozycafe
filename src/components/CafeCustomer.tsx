@@ -2,29 +2,45 @@ import CharacterSprite from './CharacterSprite';
 import type { ActiveCustomer } from '../state/gameStore';
 import { CUSTOMER_MAP } from '../data/customers';
 import { RECIPE_MAP } from '../data/recipes';
+import { SEATS, VIEW, depthOf, tileCenter, toPct, walkerAt } from '../game/iso';
 
 interface Props {
   c: ActiveCustomer;
-  x: number;
-  y: number;
   onSelect: (uid: string) => void;
 }
 
-export default function CafeCustomer({ c, x, y, onSelect }: Props) {
+export default function CafeCustomer({ c, onSelect }: Props) {
   const def = CUSTOMER_MAP[c.defId];
   const recipe = RECIPE_MAP[c.recipeId];
   const frac = Math.max(0, Math.min(1, c.patience / c.patienceMax));
   const low = frac < 0.35;
 
-  const stateClass = `guest guest-${c.state}`;
+  const walking = c.state === 'entering' || c.state === 'leaving';
+  const seatDef = SEATS[c.seat];
+  let x: number, y: number, depth: number, facing: string;
+  if (walking) {
+    const w = walkerAt(c.path, c.prog);
+    x = w.x; y = w.y + 8; depth = w.depth; facing = w.facing;
+  } else {
+    // lift the guest so they sit on the stool cushion rather than stand behind it
+    const ch = tileCenter(seatDef.chair);
+    x = ch.x; y = ch.y - 6; depth = depthOf(seatDef.chair); facing = seatDef.sitFacing;
+  }
+  const back = facing === 'ne' || facing === 'nw';
+  const flip = facing === 'sw' || facing === 'nw';
+  const p = toPct(x, y);
 
   return (
     <div
-      className={stateClass}
-      style={{ left: `${x}%`, top: `${y}%` }}
-      onClick={() => c.state === 'waiting' && onSelect(c.uid)}
-      role={c.state === 'waiting' ? 'button' : undefined}
-      aria-label={c.state === 'waiting' ? `Serve ${def.name}: ${recipe.name}` : def.name}
+      className={`iso-entity guest guest-${c.state} ${walking ? 'guest-walking' : ''}`}
+      style={{
+        left: `${p.left}%`, top: `${p.top}%`,
+        width: `${(46 / VIEW.w) * 100}%`,
+        zIndex: Math.round(depth * 10) + 2,
+      }}
+      onClick={() => c.state === 'seated' && onSelect(c.uid)}
+      role={c.state === 'seated' ? 'button' : undefined}
+      aria-label={c.state === 'seated' ? `Serve ${def.name}: ${recipe.name}` : def.name}
     >
       {/* speech bubble (floats above head) */}
       {(c.state === 'entering' || c.state === 'served') && (
@@ -36,8 +52,8 @@ export default function CafeCustomer({ c, x, y, onSelect }: Props) {
         </div>
       )}
 
-      {/* order card + patience while waiting */}
-      {c.state === 'waiting' && (
+      {/* order card + patience while seated */}
+      {c.state === 'seated' && (
         <div className={`order-card grain ${low ? 'order-urgent' : ''}`}>
           <div className="order-head">
             <span className="order-emoji">{recipe.emoji}</span>
@@ -59,14 +75,11 @@ export default function CafeCustomer({ c, x, y, onSelect }: Props) {
       )}
 
       {/* character */}
-      <div className="guest-body">
-        <CharacterSprite skin={def.skin} hair={def.hair} shirt={def.shirt} size={92} />
-      </div>
-
-      {/* little café table (in front, at the base) */}
-      <div className="guest-table">
-        <div className="table-top" />
-        <div className="table-leg" />
+      <div className={`guest-body ${flip ? 'flip' : ''}`}>
+        <CharacterSprite
+          skin={def.skin} hair={def.hair} shirt={def.shirt} size={92}
+          pose={walking ? 'walk' : 'sit'} back={back}
+        />
       </div>
     </div>
   );

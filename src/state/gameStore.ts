@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Ingredient, Weather } from '../game/types';
+import { DOOR_TILE, SEATS, WALK_SPEED, blockedTiles, findPath, type Tile } from '../game/iso';
 import { RECIPES, RECIPE_MAP } from '../data/recipes';
 import { CUSTOMERS, CUSTOMER_MAP } from '../data/customers';
 import { LEVELS, THEMES, DECORATIONS, UPGRADES, WEATHER_INFO } from '../data/misc';
@@ -16,11 +17,16 @@ export interface ActiveCustomer {
   defId: string;
   recipeId: string;
   seat: number;
-  state: 'entering' | 'waiting' | 'served' | 'leaving';
+  state: 'entering' | 'seated' | 'served' | 'leaving';
+  /** current walk route (door→chair while entering, chair→door while leaving) */
+  path: Tile[];
+  /** fractional tiles traversed along path */
+  prog: number;
+  /** seconds a served guest keeps sitting before walking out */
+  lingerT: number;
   patienceMax: number;
   patience: number;
   line: string;
-  bornAt: number;
   stars?: number;
 }
 
@@ -58,6 +64,8 @@ interface Persisted {
   achievements: string[];
   settings: { music: boolean; sfx: boolean; musicVol: number; sfxVol: number; reducedMotion: boolean };
   hasSave: boolean;
+  /** wall-clock ms of the last meaningful progress change; drives newest-wins cloud sync */
+  savedAt: number;
 }
 
 interface Runtime {
@@ -71,6 +79,8 @@ interface Runtime {
   nextSpawnAt: number;
   weather: Weather;
   customers: ActiveCustomer[];
+  /** dayTime until which the door hangs open (someone just passed through) */
+  doorOpenUntil: number;
   activeUid: string | null; // customer currently being served (prep open)
   toasts: Toast[];
   todayCustomers: number;
@@ -125,7 +135,7 @@ const START_INGREDIENTS: Record<Ingredient, number> = {
   sugar: 25, flour: 15, butter: 12, lemon: 8, blueberry: 8,
 };
 
-const DEFAULTS: Persisted = {
+export const DEFAULTS: Persisted = {
   coins: 150,
   day: 1,
   renown: 0,
@@ -143,6 +153,7 @@ const DEFAULTS: Persisted = {
   achievements: [],
   settings: { music: true, sfx: true, musicVol: 0.5, sfxVol: 0.7, reducedMotion: false },
   hasSave: false,
+  savedAt: 0,
 };
 
 export function levelForRenown(renown: number): number {
@@ -194,6 +205,7 @@ export const useGame = create<GameState>()(
       nextSpawnAt: 2,
       weather: 'sunny',
       customers: [],
+      doorOpenUntil: 0,
       activeUid: null,
       toasts: [],
       todayCustomers: 0,
@@ -209,13 +221,14 @@ export const useGame = create<GameState>()(
       boot: () => set({ booted: true }),
 
       newGame: () => {
-        set({ ...DEFAULTS, hasSave: true, screen: 'game', tab: 'cafe' });
+        set({ ...DEFAULTS, hasSave: true, savedAt: Date.now(), screen: 'game', tab: 'cafe' });
         get().openDay();
       },
 
       resetSave: () => {
         set({
           ...DEFAULTS,
+          savedAt: Date.now(),
           screen: 'menu', tab: 'cafe', panel: null, dayActive: false,
           customers: [], activeUid: null, summary: null, dayTime: 0,
           todayCustomers: 0, todayOrders: 0, todayRevenue: 0, todayTips: 0,
@@ -245,7 +258,7 @@ export const useGame = create<GameState>()(
         const weather = weightedWeather(g.day);
         set({
           dayActive: true, dayTime: 0, nextSpawnAt: 1.5,
-          weather, customers: [], activeUid: null,
+          weather, customers: [], doorOpenUntil: 0, activeUid: null,
           todayCustomers: 0, todayOrders: 0, todayRevenue: 0, todayTips: 0,
           summary: null, panel: null, tab: 'cafe', catMsgShown: false,
         });
@@ -261,35 +274,45 @@ export const useGame = create<GameState>()(
         let { dayTime, nextSpawnAt } = g;
         dayTime += dt;
 
-        const now = performance.now();
+        const blocked = blockedTiles(maxSeats, g.decorations);
+        const gone: ActiveCustomer[] = [];      // reached the door this frame
+        const impatient: ActiveCustomer[] = [];
         let customers = g.customers.map((c) => {
-          if (c.state === 'entering') {
-            // finish the walk-in, then start waiting
-            return now - c.bornAt > 1150 ? { ...c, state: 'waiting' as const } : c;
+          if (c.state === 'entering' || c.state === 'leaving') {
+            const prog = c.prog + dt * WALK_SPEED;
+            const done = prog >= c.path.length - 1;
+            if (!done) return { ...c, prog };
+            if (c.state === 'entering') return { ...c, prog, state: 'seated' as const };
+            gone.push(c);
+            return c; // filtered out below
           }
-          if (c.state !== 'waiting') return c;
-          const drain = dt * (g.weather === 'evening' ? 0.8 : 1) * (g.cat ? 0.92 : 1);
-          return { ...c, patience: c.patience - drain };
+          if (c.state === 'seated') {
+            const drain = dt * (g.weather === 'evening' ? 0.8 : 1) * (g.cat ? 0.92 : 1);
+            const patience = c.patience - drain;
+            if (patience > 0) return { ...c, patience };
+            impatient.push(c);
+            const back = findPath(SEATS[c.seat].chair, DOOR_TILE, blocked) ?? [SEATS[c.seat].chair, DOOR_TILE];
+            return { ...c, state: 'leaving' as const, path: back, prog: 0, patience: 0 };
+          }
+          if (c.state === 'served') {
+            const lingerT = c.lingerT - dt;
+            if (lingerT > 0) return { ...c, lingerT };
+            const back = findPath(SEATS[c.seat].chair, DOOR_TILE, blocked) ?? [SEATS[c.seat].chair, DOOR_TILE];
+            return { ...c, state: 'leaving' as const, path: back, prog: 0, lingerT: 0 };
+          }
+          return c;
         });
+        customers = customers.filter((c) => !gone.includes(c));
+        if (gone.length) set({ doorOpenUntil: dayTime + 0.7 });
 
-        // impatient departures
-        const leaving: ActiveCustomer[] = [];
-        customers = customers.filter((c) => {
-          if (c.state !== 'leaving' && c.patience <= 0) {
-            leaving.push(c);
-            return false;
-          }
-          return true;
-        });
-        if (leaving.length) {
+        if (impatient.length) {
           sfx.sad();
           // impatient leaves nudge reputation down slightly
-          const drop = leaving.length * 0.06;
-          set({ repScore: clamp(g.repScore - drop, 1, 5) });
-          if (g.activeUid && leaving.some((l) => l.uid === g.activeUid)) {
+          set({ repScore: clamp(g.repScore - impatient.length * 0.06, 1, 5) });
+          if (g.activeUid && impatient.some((l) => l.uid === g.activeUid)) {
             set({ activeUid: null });
           }
-          get().pushToast('💨', `${leaving.map((l) => CUSTOMER_MAP[l.defId].name).join(' & ')} couldn’t wait…`);
+          get().pushToast('💨', `${impatient.map((l) => CUSTOMER_MAP[l.defId].name).join(' & ')} couldn’t wait…`);
         }
 
         // spawning
@@ -301,7 +324,7 @@ export const useGame = create<GameState>()(
           if (newC) {
             customers = [...customers, newC];
             sfx.bell();
-            set({ todayCustomers: g.todayCustomers + 1 });
+            set({ todayCustomers: g.todayCustomers + 1, doorOpenUntil: dayTime + 0.7 });
           }
           const variance = 2 + Math.random() * 3;
           nextSpawnAt = dayTime + spawnEvery * (0.7 + Math.random() * 0.6) - variance * 0.4;
@@ -315,19 +338,16 @@ export const useGame = create<GameState>()(
 
         set({ dayTime, nextSpawnAt, customers });
 
-        // end of day
-        if (dayTime >= g.dayLength && customers.every((c) => c.state !== 'entering')) {
-          const stillWaiting = customers.some((c) => c.state === 'waiting' || c.state === 'served');
-          if (!stillWaiting || dayTime >= g.dayLength + 20) {
-            get().endDay();
-          }
+        // end of day — wait for the last guest to walk out (hard cap +25s)
+        if (dayTime >= g.dayLength && (customers.length === 0 || dayTime >= g.dayLength + 25)) {
+          get().endDay();
         }
       },
 
       selectCustomer: (uidStr) => {
         const g = get();
         const c = g.customers.find((x) => x.uid === uidStr);
-        if (!c || c.state !== 'waiting') return;
+        if (!c || c.state !== 'seated') return;
         const recipe = RECIPE_MAP[c.recipeId];
         // ingredient check
         for (const [ing, need] of Object.entries(recipe.ingredients)) {
@@ -372,7 +392,7 @@ export const useGame = create<GameState>()(
         const line = happy ? pick(def.lines.happy) : pick(def.lines.meh);
 
         const customers = g.customers.map((x) =>
-          x.uid === uidStr ? { ...x, state: 'served' as const, line, stars } : x,
+          x.uid === uidStr ? { ...x, state: 'served' as const, line, stars, lingerT: 1.8 } : x,
         );
 
         sfx.coin();
@@ -381,6 +401,7 @@ export const useGame = create<GameState>()(
         const floatId = uid();
         set({
           ingredients: ing,
+          savedAt: Date.now(),
           coins: g.coins + gain,
           totalEarned: g.totalEarned + gain,
           totalServed: g.totalServed + 1,
@@ -397,16 +418,6 @@ export const useGame = create<GameState>()(
           floatCoins: [...g.floatCoins, { id: floatId, amount: gain, seat: c.seat }],
         });
         setTimeout(() => set((s) => ({ floatCoins: s.floatCoins.filter((f) => f.id !== floatId) })), 1500);
-
-        // served customer leaves shortly after
-        setTimeout(() => {
-          set((s) => ({
-            customers: s.customers.map((x) => (x.uid === uidStr ? { ...x, state: 'leaving' } : x)),
-          }));
-          setTimeout(() => {
-            set((s) => ({ customers: s.customers.filter((x) => x.uid !== uidStr) }));
-          }, 1400);
-        }, 1600);
 
         // level up check
         const prevLevel = levelForRenown(g.renown);
@@ -436,6 +447,7 @@ export const useGame = create<GameState>()(
           customers: [],
           activeUid: null,
           day: g.day + 1,
+          savedAt: Date.now(),
           summary,
           panel: 'summary',
         });
@@ -451,6 +463,7 @@ export const useGame = create<GameState>()(
         sfx.click();
         set({
           coins: g.coins - cost,
+          savedAt: Date.now(),
           ingredients: { ...g.ingredients, [id]: g.ingredients[id] + qty },
         });
       },
@@ -464,7 +477,7 @@ export const useGame = create<GameState>()(
         const cost = up.levels[next].cost;
         if (g.coins < cost) { get().pushToast('💰', 'Not enough coins.'); return; }
         sfx.sparkle();
-        set({ coins: g.coins - cost, upgrades: { ...g.upgrades, [id]: next } });
+        set({ coins: g.coins - cost, savedAt: Date.now(), upgrades: { ...g.upgrades, [id]: next } });
         get().pushToast(up.emoji, `${up.name} upgraded to ${up.levels[next].label}!`);
       },
 
@@ -474,7 +487,7 @@ export const useGame = create<GameState>()(
         if (g.theme === id) return;
         if (g.coins < th.cost) { get().pushToast('💰', 'Not enough coins.'); return; }
         sfx.sparkle();
-        set({ coins: g.coins - th.cost, theme: id });
+        set({ coins: g.coins - th.cost, savedAt: Date.now(), theme: id });
         get().pushToast('🎨', `${th.name} theme applied!`);
       },
 
@@ -482,14 +495,14 @@ export const useGame = create<GameState>()(
         const g = get();
         if (g.decorations.includes(id)) {
           // toggle placement off = remove (refund not given; just toggle display)
-          set({ decorations: g.decorations.filter((d) => d !== id) });
+          set({ decorations: g.decorations.filter((d) => d !== id), savedAt: Date.now() });
           sfx.click();
           return;
         }
         const dec = DECORATIONS.find((d) => d.id === id)!;
         if (g.coins < dec.cost) { get().pushToast('💰', 'Not enough coins.'); return; }
         sfx.sparkle();
-        set({ coins: g.coins - dec.cost, decorations: [...g.decorations, id] });
+        set({ coins: g.coins - dec.cost, savedAt: Date.now(), decorations: [...g.decorations, id] });
         get().pushToast(dec.emoji, `${dec.name} added to your café!`);
         checkAchievements(get, set);
       },
@@ -500,7 +513,7 @@ export const useGame = create<GameState>()(
         const COST = 250;
         if (g.coins < COST) { get().pushToast('💰', 'Not enough coins.'); return; }
         sfx.happy();
-        set({ coins: g.coins - COST, cat: true });
+        set({ coins: g.coins - COST, savedAt: Date.now(), cat: true });
         get().pushToast('🐱', 'You adopted a café cat! +5% tips, cozier vibes.');
         checkAchievements(get, set);
       },
@@ -516,17 +529,22 @@ export const useGame = create<GameState>()(
     }),
     {
       name: 'cozy-cafe-save',
-      partialize: (s): Persisted => ({
-        coins: s.coins, day: s.day, renown: s.renown, repScore: s.repScore,
-        totalServed: s.totalServed, totalHappy: s.totalHappy, totalEarned: s.totalEarned,
-        perfectDrinks: s.perfectDrinks, dessertsSold: s.dessertsSold,
-        ingredients: s.ingredients, upgrades: s.upgrades, theme: s.theme,
-        decorations: s.decorations, cat: s.cat, achievements: s.achievements,
-        settings: s.settings, hasSave: s.hasSave,
-      }),
+      partialize: (s) => pickPersisted(s),
     },
   ),
 );
+
+/** The slice of state that survives reloads — also the blob synced to the cloud. */
+export function pickPersisted(s: GameState): Persisted {
+  return {
+    coins: s.coins, day: s.day, renown: s.renown, repScore: s.repScore,
+    totalServed: s.totalServed, totalHappy: s.totalHappy, totalEarned: s.totalEarned,
+    perfectDrinks: s.perfectDrinks, dessertsSold: s.dessertsSold,
+    ingredients: s.ingredients, upgrades: s.upgrades, theme: s.theme,
+    decorations: s.decorations, cat: s.cat, achievements: s.achievements,
+    settings: s.settings, hasSave: s.hasSave, savedAt: s.savedAt,
+  };
+}
 
 // ------------------------------------------------------------
 // Spawn logic
@@ -549,6 +567,10 @@ function spawnCustomer(g: GameState, current: ActiveCustomer[]): ActiveCustomer 
     ? def.favorite
     : pick(unlocked);
 
+  // walk route from the door to the chair; if the room is somehow walled off, skip
+  const path = findPath(DOOR_TILE, SEATS[seat].chair, blockedTiles(maxSeats, g.decorations));
+  if (!path) return null;
+
   const patience = def.patience * (g.weather === 'evening' ? 1.3 : g.weather === 'rainy' ? 1.1 : 1);
   return {
     uid: uid(),
@@ -556,10 +578,12 @@ function spawnCustomer(g: GameState, current: ActiveCustomer[]): ActiveCustomer 
     recipeId,
     seat,
     state: 'entering',
+    path,
+    prog: 0,
+    lingerT: 0,
     patienceMax: patience,
     patience,
     line: pick(def.lines.enter),
-    bornAt: performance.now(),
   };
 }
 

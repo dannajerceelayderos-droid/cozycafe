@@ -2,7 +2,7 @@ import { useGameLoop } from '../hooks/useGameLoop';
 import { useGame } from '../state/gameStore';
 import TopBar from './TopBar';
 import NavBar from './NavBar';
-import CafeScene from './CafeScene';
+import IsoCafeScene from './IsoCafeScene';
 import PrepGame from './PrepGame';
 import {
   RecipesPanel, ShopPanel, InventoryPanel, CustomizePanel, ProgressPanel,
@@ -23,7 +23,7 @@ export default function GameScreen() {
       <main className="game-stage">
         {/* café always mounted (keeps sim visible feel); panels overlay it */}
         <div className={`stage-cafe ${tab === 'cafe' ? 'front' : 'back'}`}>
-          <CafeScene />
+          <IsoCafeScene />
         </div>
 
         {tab === 'recipes' && <RecipesPanel />}

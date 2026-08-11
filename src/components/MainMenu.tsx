@@ -1,20 +1,90 @@
 import { useState } from 'react';
+import { useConvexAuth } from 'convex/react';
 import { useGame } from '../state/gameStore';
 import { RECIPES } from '../data/recipes';
 import { unlockAudio, sfx } from '../utils/audio';
+import { chooseGuest, hasChosenGuest } from '../cloud/guestChoice';
+import { menuMode } from '../cloud/menuMode';
+import AccountPanel from './AccountPanel';
 
-export default function MainMenu() {
+interface ButtonProps {
+  play: () => void;
+  openRecipes: () => void;
+  openAccount: () => void;
+}
+
+/** The regular menu stack: continue/play, new café, recipes, cloud account. */
+function MenuButtons({ play, openRecipes, openAccount }: ButtonProps) {
   const hasSave = useGame((s) => s.hasSave);
   const day = useGame((s) => s.day);
   const newGame = useGame((s) => s.newGame);
+
+  return (
+    <div className="menu-buttons">
+      <button className="btn primary menu-play" onClick={play}>
+        ▶ {hasSave ? `Continue · Day ${day}` : 'Play'}
+      </button>
+      {hasSave && (
+        <button className="btn" onClick={() => { if (confirm('Start a fresh café? Your current save will be replaced.')) { sfx.pop(); newGame(); } }}>
+          🌱 New Café
+        </button>
+      )}
+      <button className="btn" onClick={openRecipes}>📖 Recipes</button>
+      <button className="btn" onClick={openAccount}>☁️ Cloud Save</button>
+    </div>
+  );
+}
+
+/** First-visit choice: tie the café to an account, or keep it on this device. */
+function GateButtons(props: { onSignIn: () => void; onGuest: () => void }) {
+  return (
+    <div className="menu-buttons">
+      <button className="btn primary menu-play" onClick={props.onSignIn}>☁️ Sign in</button>
+      <button className="btn" onClick={props.onGuest}>▶ Play as guest</button>
+      <p className="menu-gate-hint">
+        Guests save to this browser only — you can sign in anytime.
+      </p>
+    </div>
+  );
+}
+
+function CloudButtons(props: ButtonProps) {
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  const [guestChosen, setGuestChosen] = useState(hasChosenGuest);
+  const mode = menuMode({ isLoading, isAuthenticated, guestChosen });
+
+  if (mode === 'loading') {
+    return (
+      <div className="menu-buttons">
+        <button className="btn primary menu-play" disabled>☕ brewing…</button>
+      </div>
+    );
+  }
+  if (mode === 'gate') {
+    return (
+      <GateButtons
+        onSignIn={props.openAccount}
+        onGuest={() => { chooseGuest(); setGuestChosen(true); props.play(); }}
+      />
+    );
+  }
+  return <MenuButtons {...props} />;
+}
+
+export default function MainMenu() {
+  const hasSave = useGame((s) => s.hasSave);
+  const newGame = useGame((s) => s.newGame);
   const startGame = useGame((s) => s.startGame);
   const [showRecipes, setShowRecipes] = useState(false);
+  const [showAccount, setShowAccount] = useState(false);
 
   const play = () => {
     unlockAudio();
     sfx.bell();
     if (hasSave) startGame(); else newGame();
   };
+  const openRecipes = () => { sfx.click(); setShowRecipes(true); };
+  const openAccount = () => { sfx.click(); setShowAccount(true); };
 
   return (
     <div className="menu grain">
@@ -49,17 +119,7 @@ export default function MainMenu() {
         <h1 className="menu-title">Cozy&nbsp;Café</h1>
         <p className="menu-tag">a warm little corner of your own ☕</p>
 
-        <div className="menu-buttons">
-          <button className="btn primary menu-play" onClick={play}>
-            ▶ {hasSave ? `Continue · Day ${day}` : 'Play'}
-          </button>
-          {hasSave && (
-            <button className="btn" onClick={() => { if (confirm('Start a fresh café? Your current save will be replaced.')) { sfx.pop(); newGame(); } }}>
-              🌱 New Café
-            </button>
-          )}
-          <button className="btn" onClick={() => { sfx.click(); setShowRecipes(true); }}>📖 Recipes</button>
-        </div>
+        <CloudButtons play={play} openRecipes={openRecipes} openAccount={openAccount} />
       </div>
 
       {showRecipes && (
@@ -78,6 +138,8 @@ export default function MainMenu() {
           </div>
         </div>
       )}
+
+      {showAccount && <AccountPanel onClose={() => setShowAccount(false)} />}
 
       <footer className="menu-foot">made with warmth · your progress saves automatically</footer>
     </div>
