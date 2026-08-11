@@ -521,7 +521,8 @@
 .menu-clouds span:nth-child(3) { width: 150px; height: 40px; top: 9%; left: -180px; animation-duration: 65s; animation-delay: 20s; }
 @keyframes drift { to { transform: translateX(calc(100vw + 200px)); } }
 
-.menu-cafe { position: absolute; bottom: 46%; left: 50%; transform: translateX(-50%); width: min(360px, 76vw); }
+.menu-cafe { position: relative; z-index: 3; width: min(360px, 76vw); margin: 0 auto 30px; }
+@media (max-height: 600px) { .menu-cafe { display: none; } }
 .awning { display: flex; height: 34px; border-radius: 12px 12px 4px 4px; overflow: hidden; box-shadow: var(--shadow-md); position: relative; z-index: 2; }
 .awning span { flex: 1; }
 .awning span:nth-child(odd) { background: #e08f88; }

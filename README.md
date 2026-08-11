@@ -70,9 +70,11 @@ The UI is meant to feel like it belongs inside the illustrated world.
 
 ## Cloud saves (Convex)
 
-Progress always saves to the browser via localStorage. With Convex configured, players can also
-create an email + password account ("☁️ Cloud Save" on the main menu) and their café follows them
-across devices — newest save wins.
+Progress always saves to the browser via localStorage. With Convex configured, the main menu asks
+first-time visitors to either sign in (email + password — their café follows them across devices,
+newest save wins) or play as a guest (this browser only). The guest choice is remembered per
+device, and guests can sign in later from "☁️ Cloud Save" — their local café is adopted by the
+account on first sign-in.
 
 ### Local development
 
@@ -81,8 +83,9 @@ npx convex dev        # starts/creates the local backend, writes VITE_CONVEX_URL
 npm run dev           # in another terminal
 ```
 
-Without `VITE_CONVEX_URL` (e.g. the single-file build) the cloud-save UI hides itself and the
-game behaves exactly as before.
+Convex is required: without `VITE_CONVEX_URL` baked into the build, the game throws a clear error
+at startup instead of silently running local-only. (For the single-file build, run `npx convex dev`
+first so `.env.local` carries the URL.)
 
 ### Deploying
 

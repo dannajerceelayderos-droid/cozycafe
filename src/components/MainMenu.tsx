@@ -3,7 +3,6 @@ import { useConvexAuth } from 'convex/react';
 import { useGame } from '../state/gameStore';
 import { RECIPES } from '../data/recipes';
 import { unlockAudio, sfx } from '../utils/audio';
-import { cloudEnabled } from '../cloud/convexClient';
 import { chooseGuest, hasChosenGuest } from '../cloud/guestChoice';
 import { menuMode } from '../cloud/menuMode';
 import AccountPanel from './AccountPanel';
@@ -11,7 +10,7 @@ import AccountPanel from './AccountPanel';
 interface ButtonProps {
   play: () => void;
   openRecipes: () => void;
-  openAccount?: () => void;
+  openAccount: () => void;
 }
 
 /** The regular menu stack: continue/play, new café, recipes, cloud account. */
@@ -31,30 +30,25 @@ function MenuButtons({ play, openRecipes, openAccount }: ButtonProps) {
         </button>
       )}
       <button className="btn" onClick={openRecipes}>📖 Recipes</button>
-      {openAccount && (
-        <button className="btn" onClick={openAccount}>☁️ Cloud Save</button>
-      )}
+      <button className="btn" onClick={openAccount}>☁️ Cloud Save</button>
     </div>
   );
 }
 
 /** First-visit choice: tie the café to an account, or keep it on this device. */
-function GateButtons(props: { onSignIn: () => void; onGuest: () => void; openRecipes: () => void }) {
+function GateButtons(props: { onSignIn: () => void; onGuest: () => void }) {
   return (
     <div className="menu-buttons">
       <button className="btn primary menu-play" onClick={props.onSignIn}>☁️ Sign in</button>
       <button className="btn" onClick={props.onGuest}>▶ Play as guest</button>
-      <button className="btn" onClick={props.openRecipes}>📖 Recipes</button>
       <p className="menu-gate-hint">
-        Sign in to keep your café safe online and play it anywhere.
-        Guest cafés save to this browser only — you can sign in later anytime.
+        Guests save to this browser only — you can sign in anytime.
       </p>
     </div>
   );
 }
 
-/** Only mounted when Convex is configured — may call cloud hooks. */
-function CloudButtons(props: Required<ButtonProps>) {
+function CloudButtons(props: ButtonProps) {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const [guestChosen, setGuestChosen] = useState(hasChosenGuest);
   const mode = menuMode({ isLoading, isAuthenticated, guestChosen });
@@ -71,7 +65,6 @@ function CloudButtons(props: Required<ButtonProps>) {
       <GateButtons
         onSignIn={props.openAccount}
         onGuest={() => { chooseGuest(); setGuestChosen(true); props.play(); }}
-        openRecipes={props.openRecipes}
       />
     );
   }
@@ -126,11 +119,7 @@ export default function MainMenu() {
         <h1 className="menu-title">Cozy&nbsp;Café</h1>
         <p className="menu-tag">a warm little corner of your own ☕</p>
 
-        {cloudEnabled ? (
-          <CloudButtons play={play} openRecipes={openRecipes} openAccount={openAccount} />
-        ) : (
-          <MenuButtons play={play} openRecipes={openRecipes} />
-        )}
+        <CloudButtons play={play} openRecipes={openRecipes} openAccount={openAccount} />
       </div>
 
       {showRecipes && (
@@ -150,7 +139,7 @@ export default function MainMenu() {
         </div>
       )}
 
-      {cloudEnabled && showAccount && <AccountPanel onClose={() => setShowAccount(false)} />}
+      {showAccount && <AccountPanel onClose={() => setShowAccount(false)} />}
 
       <footer className="menu-foot">made with warmth · your progress saves automatically</footer>
     </div>
