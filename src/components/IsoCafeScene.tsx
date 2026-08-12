@@ -78,6 +78,9 @@ export default function IsoCafeScene() {
         {decorations.includes('flowers') && (
           <TileEntity tile={COUNTER_TILES[1]} w={20} zOff={8} dy={-27}><Vase /></TileEntity>
         )}
+        {decorations.includes('cakestand') && (
+          <TileEntity tile={COUNTER_TILES[3]} w={30} zOff={8} dy={-16}><CakeStand /></TileEntity>
+        )}
 
         {/* tables & unlocked chairs */}
         {TABLES.map((t, k) => (
@@ -89,9 +92,23 @@ export default function IsoCafeScene() {
           </TileEntity>
         ))}
 
+        {/* props on the tables */}
+        {decorations.includes('candle') && (
+          <TileEntity tile={TABLES[0]} w={14} zOff={9} dy={-22}><Candle /></TileEntity>
+        )}
+        {decorations.includes('tipjar') && (
+          <TileEntity tile={TABLES[1]} w={16} zOff={9} dy={-22}><TipJar /></TileEntity>
+        )}
+
         {/* floor plant decoration */}
         {decorations.includes('plant') && (
           <TileEntity tile={DECOR_TILES.plant} w={58} zOff={5}><Plant /></TileEntity>
+        )}
+        {decorations.includes('floorplant') && (
+          <TileEntity tile={DECOR_TILES.floorplant} w={50} zOff={5}><FloorPlant /></TileEntity>
+        )}
+        {decorations.includes('barrel') && (
+          <TileEntity tile={DECOR_TILES.barrel} w={42} zOff={5}><Barrel /></TileEntity>
         )}
 
         {/* the café cat */}
@@ -320,6 +337,39 @@ function RoomShell({ weather, doorOpen, decorations, reduced }: {
           ))}
         </g>
       )}
+      {/* jar shelf on the NE wall */}
+      {decorations.includes('shelf') && (
+        <g>
+          <polygon points="14,-40 52,-21 52,-17 14,-36" fill="var(--wood-deep)" />
+          <polygon points="14,-36 52,-17 52,-15 14,-34" fill="#5b4636" opacity="0.35" />
+          <g>
+            <rect x="18" y="-49" width="7" height="10" rx="2" fill="#a7bd97" />
+            <rect x="18" y="-49" width="7" height="2.4" rx="1" fill="#8aa07a" />
+            <rect x="30" y="-45" width="7" height="10" rx="2" fill="#e7b4ad" />
+            <rect x="30" y="-45" width="7" height="2.4" rx="1" fill="#d98f88" />
+            <rect x="42" y="-41" width="7" height="10" rx="2" fill="#f4d9a0" />
+            <rect x="42" y="-41" width="7" height="2.4" rx="1" fill="#e0c274" />
+          </g>
+        </g>
+      )}
+      {/* dried wreath on the NW wall, right of the window */}
+      {decorations.includes('wreath') && (
+        <g>
+          <circle cx="-24" cy="-26" r="11" fill="none" stroke="#9caf88" strokeWidth="5" />
+          <circle cx="-24" cy="-26" r="11" fill="none" stroke="#7e9a6e" strokeWidth="2" opacity="0.6" strokeDasharray="3 4" />
+          <circle cx="-33" cy="-24" r="2.4" fill="#e7b4ad" />
+          <circle cx="-16" cy="-30" r="2.2" fill="#f4d9a0" />
+          <circle cx="-20" cy="-16" r="2" fill="#d98f88" />
+        </g>
+      )}
+      {/* round mirror on the NE wall */}
+      {decorations.includes('mirror') && (
+        <g>
+          <ellipse cx="34" cy="-8" rx="9" ry="11" fill="var(--wood-deep)" />
+          <ellipse cx="34" cy="-8" rx="6.6" ry="8.6" fill="url(#skyG)" />
+          <ellipse cx="31" cy="-11" rx="2" ry="3.4" fill="#fff" opacity="0.45" />
+        </g>
+      )}
 
       {/* door on the NE wall — slides open behind its frame */}
       <polygon points="129,-16 183,11 183,91 129,65" fill="#4a382b" opacity="0.55" />
@@ -523,6 +573,87 @@ function Plant() {
       <ellipse cx="17" cy="26" rx="12" ry="15" fill="#aecb90" />
       <ellipse cx="40" cy="24" rx="11" ry="14" fill="#7e9a6e" opacity="0.8" />
       <path d="M29 58 v-24 M29 42 q-8 -4 -10 -12 M29 46 q8 -5 10 -14" stroke="#6d8a5c" strokeWidth="1.6" fill="none" opacity="0.6" />
+    </svg>
+  );
+}
+
+function CakeStand() {
+  return (
+    <svg viewBox="0 0 30 36">
+      <ellipse cx="15" cy="32" rx="9" ry="3" fill="rgba(122,79,45,0.22)" style={{ filter: 'blur(1.5px)' }} />
+      <ellipse cx="15" cy="30" rx="6" ry="2" fill="var(--wood-deep)" />
+      <rect x="13.5" y="20" width="3" height="10" fill="var(--wood-deep)" />
+      <ellipse cx="15" cy="20" rx="11" ry="3.2" fill="#fffdf6" />
+      <ellipse cx="15" cy="21" rx="11" ry="3.2" fill="#e6d4b4" opacity="0.5" />
+      {/* cake */}
+      <path d="M7 18 q0 -8 8 -8 q8 0 8 8 Z" fill="#f6e0dc" />
+      <rect x="7.4" y="14.6" width="15.2" height="2.2" fill="#e7b4ad" />
+      <path d="M7 18 q0 -8 8 -8 q8 0 8 8" fill="none" stroke="#fff" strokeWidth="0.8" opacity="0.4" />
+      <circle cx="15" cy="9" r="1.7" fill="#d98f88" />
+    </svg>
+  );
+}
+
+function TipJar() {
+  return (
+    <svg viewBox="0 0 16 24">
+      <ellipse cx="8" cy="22" rx="6" ry="2" fill="rgba(122,79,45,0.22)" style={{ filter: 'blur(1.5px)' }} />
+      <path d="M3 8 h10 v11 a2 2 0 0 1 -2 2 h-6 a2 2 0 0 1 -2 -2 Z" fill="rgba(185,209,218,0.55)" />
+      <ellipse cx="6" cy="17" rx="2.4" ry="1.6" fill="#e8b45a" />
+      <ellipse cx="10.4" cy="16" rx="2.4" ry="1.6" fill="#c98f36" />
+      <ellipse cx="8" cy="19" rx="2.4" ry="1.6" fill="#e8b45a" />
+      <rect x="3" y="5.6" width="10" height="3.4" rx="1.5" fill="var(--wood-deep)" />
+      <path d="M8 11.4 q-1.4 -1.6 -2.4 -0.4 q-1 1.2 2.4 3.2 q3.4 -2 2.4 -3.2 q-1 -1.2 -2.4 0.4 Z" fill="#e7b4ad" />
+    </svg>
+  );
+}
+
+function Candle() {
+  return (
+    <svg viewBox="0 0 12 20">
+      <ellipse cx="6" cy="18" rx="4" ry="1.5" fill="rgba(122,79,45,0.22)" style={{ filter: 'blur(1px)' }} />
+      <rect x="3.5" y="6" width="5" height="12" rx="2" fill="#f4e9cf" />
+      <rect x="3.5" y="6" width="5" height="2.6" rx="1.6" fill="#e6d4b4" />
+      <rect x="5.6" y="3" width="0.8" height="3" fill="#5b4636" />
+      <ellipse cx="6" cy="1.8" rx="2.2" ry="3.4" fill="#ffdf9e" opacity="0.4" style={{ filter: 'blur(1px)' }} />
+      <g className="lamp-bulb">
+        <ellipse cx="6" cy="2" rx="1.5" ry="2.5" fill="#f4d9a0" />
+        <ellipse cx="6" cy="2.4" rx="0.8" ry="1.5" fill="#f0a86a" />
+      </g>
+    </svg>
+  );
+}
+
+function FloorPlant() {
+  return (
+    <svg viewBox="0 0 50 88">
+      <ellipse cx="25" cy="82" rx="15" ry="5" fill="rgba(122,79,45,0.22)" style={{ filter: 'blur(2px)' }} />
+      {/* tall fern blades */}
+      <path d="M25 62 q-3 -30 -12 -46 q13 16 15 46 Z" fill="#a7bd97" />
+      <path d="M25 62 q3 -28 13 -44 q-14 16 -16 44 Z" fill="#7e9a6e" opacity="0.85" />
+      <path d="M25 62 q-1 -36 -1 -54 q3 20 3 54 Z" fill="#aecb90" />
+      <path d="M25 60 q-9 -3 -13 -13 M25 54 q9 -4 12 -14 M25 48 q-7 -2 -9 -10"
+        stroke="#6d8a5c" strokeWidth="1.4" fill="none" opacity="0.55" />
+      {/* pot */}
+      <path d="M16 58 h18 l-2.5 20 a4 4 0 0 1 -4 3.5 h-5 a4 4 0 0 1 -4 -3.5 Z" fill="#c98b5e" />
+      <path d="M16 58 h18 l-0.6 4.6 h-16.8 Z" fill="#b6784f" />
+    </svg>
+  );
+}
+
+function Barrel() {
+  return (
+    <svg viewBox="0 0 42 50">
+      <ellipse cx="21" cy="46" rx="15" ry="4" fill="rgba(122,79,45,0.22)" style={{ filter: 'blur(2px)' }} />
+      <path d="M9 16 q-3 13 0 26 q12 5 24 0 q3 -13 0 -26 q-12 -5 -24 0 Z" fill="#cf9a6b" />
+      <path d="M8 22 q13 5 26 0 M8 36 q13 5 26 0" stroke="#8a5a3a" strokeWidth="2.4" fill="none" opacity="0.7" />
+      <path d="M9 16 q-3 13 0 26" stroke="#5b4636" strokeWidth="1.4" fill="none" opacity="0.3" />
+      <ellipse cx="21" cy="16" rx="12" ry="4" fill="#b6784f" />
+      <ellipse cx="21" cy="15.5" rx="9" ry="3" fill="#5b4636" />
+      {/* coffee beans piled on top */}
+      <ellipse cx="18" cy="14.5" rx="1.6" ry="1.1" fill="#7c5334" transform="rotate(-20 18 14.5)" />
+      <ellipse cx="23" cy="15" rx="1.6" ry="1.1" fill="#6b4a2f" transform="rotate(25 23 15)" />
+      <ellipse cx="21" cy="13.5" rx="1.6" ry="1.1" fill="#8a5a3a" transform="rotate(10 21 13.5)" />
     </svg>
   );
 }

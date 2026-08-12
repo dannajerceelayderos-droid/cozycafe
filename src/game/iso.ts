@@ -27,7 +27,11 @@ export const CAT_SPOTS: Tile[] = [
   { i: 0, j: 2 }, { i: 0, j: 6 }, { i: 3, j: 6 }, { i: 7, j: 3 }, { i: 6, j: 6 },
 ];
 /** floor-standing decorations that occupy a tile when placed */
-export const DECOR_TILES: Record<string, Tile> = { plant: { i: 7, j: 7 } };
+export const DECOR_TILES: Record<string, Tile> = {
+  plant: { i: 7, j: 7 },
+  floorplant: { i: 0, j: 7 },
+  barrel: { i: 7, j: 0 },
+};
 
 export const tileKey = (t: Tile) => `${t.i},${t.j}`;
 

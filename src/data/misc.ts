@@ -86,6 +86,15 @@ export const DECORATIONS: DecorOption[] = [
   { id: 'clock',   name: 'Wall Clock',     emoji: '🕰️', cost: 140 },
   { id: 'bunting', name: 'Paper Bunting',  emoji: '🎏', cost: 100 },
   { id: 'rug',     name: 'Cozy Rug',       emoji: '🟫', cost: 130 },
+  // ---- new decorations ----
+  { id: 'shelf',     name: 'Jar Shelf',       emoji: '🫙', cost: 170 },
+  { id: 'wreath',    name: 'Dried Wreath',    emoji: '🌾', cost: 150 },
+  { id: 'mirror',    name: 'Round Mirror',    emoji: '🪞', cost: 160 },
+  { id: 'cakestand', name: 'Cake Stand',      emoji: '🍰', cost: 220 },
+  { id: 'tipjar',    name: 'Tip Jar',         emoji: '🪙', cost: 110 },
+  { id: 'candle',    name: 'Table Candle',    emoji: '🕯️', cost: 100 },
+  { id: 'floorplant',name: 'Tall Fern',       emoji: '🌿', cost: 190 },
+  { id: 'barrel',    name: 'Bean Barrel',     emoji: '🛢️', cost: 140 },
 ];
 
 export const LEVELS = [
