@@ -1,12 +1,62 @@
-# ☕ Cozy Café
+# 🌿 Cozy Corner
 
-A warm, hand-painted little café you tend one cup at a time — a polished, cozy
-browser game built with React + TypeScript + Vite. No image assets: the entire
-illustrated look (soft gouache texture, muted pastels, warm sunlight, organic
-shapes, gentle animation) is rendered with CSS and inline SVG, so the game is
-fully self-contained.
+Two little cozy browser games that share one home screen:
+
+- **🐣 My Little Pet** — raise a desktop companion that *lives* in its own cozy
+  room. Feed it, play with it, pet it, dress it up, decorate its room, and watch
+  it wander, nap, hum, and chase bugs on its own. The room reacts to the real
+  time of day and to ambient weather, and your pet keeps a little diary of its
+  life.
+- **☕ Cozy Café** — the original: a warm hand-painted café you tend one cup at a
+  time.
+
+Both are built with React + TypeScript + Vite and use **no image assets** — the
+entire illustrated look (soft texture, muted pastels, warm light, gentle
+animation, the pets, the room, the weather) is rendered with CSS and inline SVG,
+so everything is fully self-contained. A small launcher (`src/Launcher.tsx`) lets
+you pick a game; the café is code-split into its own chunk so it (and its Convex
+backend requirement) only loads when chosen.
 
 ![style: hand-painted illustrated indie game](https://img.shields.io/badge/style-cozy%20illustrated-e7b4ad)
+
+## 🐣 My Little Pet
+
+Pick one of five friends, each with its own look **and** personality:
+
+| Pet | Personality |
+| --- | --- |
+| 🐱 Cat | **Sleepy** — always looking for a nap |
+| 🐹 Hamster | **Chaotic** — "borrows" things and knocks stuff over |
+| 🐰 Bunny | **Shy** — hides when you first arrive, warms up with care |
+| 🐶 Puppy | **Energetic** — wants to play constantly |
+| 🐥 Chick | **Lazy** — does absolutely nothing 90% of the day |
+
+**What it does**
+
+- **Living needs** — happiness, fullness and energy drift over real time (with a
+  forgiving offline cap), and recover as you care for your pet.
+- **Feed / Play / Pet / Sleep** — a quick tap game earns coins & happiness;
+  petting rains little hearts; napping restores energy.
+- **Alive when idle** — the pet walks, naps, hums, cleans, chases a bug, and
+  looks out the window, weighted by its personality.
+- **Real time & weather** — morning/afternoon/evening/night change the light and
+  the pet's mood; ambient weather (sun, clouds, rain, storm, snow, starry night)
+  shows through the window and changes behaviour — it sits by the window in the
+  rain and hides under the bed in a storm.
+- **Shop, Dress, Decorate** — buy food, toys, outfits and furniture with coins;
+  dress the pet up; repaint the walls/floor and place decorations that appear in
+  the room. More items unlock as your pet levels up.
+- **Pet Memories** — an auto-written diary ("Peanut knocked something over.
+  Nobody saw. 🙈") that fills up as you play.
+- **Come back to little moments** — a "You're back!!" greeting after time away,
+  and the occasional surprise package.
+- Synthesized cozy audio (WebAudio, no files), a reduced-motion setting, and
+  autosave to the browser (localStorage). Logic lives in `src/pet/store.ts` and
+  is unit-tested (`src/pet/store.test.ts`).
+
+## ☕ Cozy Café
+
+A warm, hand-painted little café you tend one cup at a time.
 
 ## Play
 
@@ -49,14 +99,22 @@ and café rating.
 
 ```
 src/
-├── components/   UI + illustrated scene (CafeScene, PrepGame, Panels, …)
-├── data/         recipes, customers, upgrades, decor, achievements
-├── state/        gameStore.ts (Zustand + localStorage persistence)
-├── game/         domain types
+├── Launcher.tsx   home screen that picks a game (café is lazy-loaded)
+├── pet/           🐣 My Little Pet — a self-contained game
+│   ├── store.ts       Zustand + localStorage: needs, decay, economy, diary
+│   ├── data.ts        species/personalities, shop, themes, diary lines
+│   ├── audio.ts       synthesized WebAudio blips (no files)
+│   ├── PetApp.tsx     HUD, action bar, tick loop, gifts, welcome-back
+│   ├── components/     PetSprite, Room, WindowView, Panels, PlayGame, …
+│   └── pet.css        cozy design system for the pet game
+├── components/   ☕ Café UI + illustrated scene (CafeScene, PrepGame, …)
+├── data/         café recipes, customers, upgrades, decor, achievements
+├── state/        café gameStore.ts (Zustand + localStorage persistence)
+├── game/         café domain types
 ├── hooks/        useGameLoop (requestAnimationFrame day simulation)
-├── utils/        audio.ts (synthesized sound/music)
-├── index.css     design system (palette, tokens, painterly grain)
-└── game.css      game & scene styles
+├── utils/        café audio.ts (synthesized sound/music)
+├── index.css     café design system (palette, tokens, painterly grain)
+└── game.css      café & scene styles
 ```
 
 Game logic lives in the store and data modules, separate from the presentational
