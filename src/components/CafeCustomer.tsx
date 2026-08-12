@@ -2,7 +2,7 @@ import CharacterSprite from './CharacterSprite';
 import type { ActiveCustomer } from '../state/gameStore';
 import { CUSTOMER_MAP } from '../data/customers';
 import { RECIPE_MAP } from '../data/recipes';
-import { SEATS, VIEW, depthOf, tileCenter, toPct, walkerAt } from '../game/iso';
+import { SEATS, TABLES, VIEW, depthOf, tileCenter, toPct, walkerAt } from '../game/iso';
 
 interface Props {
   c: ActiveCustomer;
@@ -22,9 +22,14 @@ export default function CafeCustomer({ c, onSelect }: Props) {
     const w = walkerAt(c.path, c.prog);
     x = w.x; y = w.y + 8; depth = w.depth; facing = w.facing;
   } else {
-    // lift the guest so they sit on the stool cushion rather than stand behind it
+    // Sit the guest clearly at the table: lift them so the torso clears the
+    // tabletop, and render them in front of their own table so they read as a
+    // whole person rather than a head poking out.
     const ch = tileCenter(seatDef.chair);
-    x = ch.x; y = ch.y - 6; depth = depthOf(seatDef.chair); facing = seatDef.sitFacing;
+    const tbl = TABLES[seatDef.table];
+    x = ch.x; y = ch.y - 15;
+    depth = Math.max(depthOf(seatDef.chair), depthOf(tbl)) + 0.6;
+    facing = seatDef.sitFacing;
   }
   const back = facing === 'ne' || facing === 'nw';
   const flip = facing === 'sw' || facing === 'nw';

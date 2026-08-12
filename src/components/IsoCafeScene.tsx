@@ -92,7 +92,7 @@ export default function IsoCafeScene() {
           const emp = EMPLOYEE_MAP[id];
           if (!emp || k >= STAFF_TILES.length) return null;
           return (
-            <TileEntity key={id} tile={STAFF_TILES[k]} w={42} zOff={2} className="staff">
+            <TileEntity key={id} tile={STAFF_TILES[k]} w={44} zOff={2} dy={-8} className="staff">
               <CharacterSprite skin={emp.skin} hair={emp.hair} shirt={emp.apron} size={92} />
             </TileEntity>
           );
