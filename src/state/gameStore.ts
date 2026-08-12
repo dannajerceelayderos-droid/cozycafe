@@ -5,6 +5,7 @@ import { DOOR_TILE, SEATS, WALK_SPEED, blockedTiles, findPath, type Tile } from 
 import { RECIPES, RECIPE_MAP } from '../data/recipes';
 import { CUSTOMERS, CUSTOMER_MAP } from '../data/customers';
 import { LEVELS, THEMES, DECORATIONS, UPGRADES, WEATHER_INFO } from '../data/misc';
+import { EMPLOYEE_MAP } from '../data/employees';
 import { sfx } from '../utils/audio';
 
 // ------------------------------------------------------------
@@ -61,6 +62,7 @@ interface Persisted {
   theme: string;
   decorations: string[];
   cat: boolean;
+  employees: string[];
   achievements: string[];
   settings: { music: boolean; sfx: boolean; musicVol: number; sfxVol: number; reducedMotion: boolean };
   hasSave: boolean;
@@ -92,6 +94,7 @@ interface Runtime {
   levelUpTo: number | null;
   catMsgShown: boolean;
   floatCoins: { id: string; amount: number; seat: number }[];
+  staffCd: Record<string, number>;
 }
 
 export type GameState = Persisted & Runtime & Actions;
@@ -119,6 +122,7 @@ interface Actions {
   buyTheme: (id: string) => void;
   buyDecoration: (id: string) => void;
   adoptCat: () => void;
+  hireEmployee: (id: string) => void;
   toggleSetting: (k: 'music' | 'sfx' | 'reducedMotion') => void;
   setVolume: (k: 'musicVol' | 'sfxVol', v: number) => void;
 }
@@ -129,6 +133,15 @@ interface Actions {
 const uid = () => Math.random().toString(36).slice(2, 9);
 const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+function hasIngredients(ingredients: Record<Ingredient, number>, recipeId: string): boolean {
+  const r = RECIPE_MAP[recipeId];
+  if (!r) return false;
+  for (const [k, v] of Object.entries(r.ingredients)) {
+    if ((ingredients as any)[k] < (v as number)) return false;
+  }
+  return true;
+}
 
 const START_INGREDIENTS: Record<Ingredient, number> = {
   beans: 20, milk: 20, matcha: 10, chocolate: 10, strawberry: 8,
@@ -150,6 +163,7 @@ export const DEFAULTS: Persisted = {
   theme: 'classic',
   decorations: [],
   cat: false,
+  employees: [],
   achievements: [],
   settings: { music: true, sfx: true, musicVol: 0.5, sfxVol: 0.7, reducedMotion: false },
   hasSave: false,
@@ -217,6 +231,7 @@ export const useGame = create<GameState>()(
       levelUpTo: null,
       catMsgShown: false,
       floatCoins: [],
+      staffCd: {},
 
       boot: () => set({ booted: true }),
 
@@ -260,7 +275,7 @@ export const useGame = create<GameState>()(
           dayActive: true, dayTime: 0, nextSpawnAt: 1.5,
           weather, customers: [], doorOpenUntil: 0, activeUid: null,
           todayCustomers: 0, todayOrders: 0, todayRevenue: 0, todayTips: 0,
-          summary: null, panel: null, tab: 'cafe', catMsgShown: false,
+          summary: null, panel: null, tab: 'cafe', catMsgShown: false, staffCd: {},
         });
         get().pushToast(WEATHER_INFO[weather].emoji, `${WEATHER_INFO[weather].name} — ${WEATHER_INFO[weather].desc}`);
       },
@@ -337,6 +352,25 @@ export const useGame = create<GameState>()(
         }
 
         set({ dayTime, nextSpawnAt, customers });
+
+        // ---- employees auto-serve waiting guests ----
+        if (g.employees.length) {
+          const cd = { ...(g.staffCd || {}) };
+          for (const empId of g.employees) {
+            const emp = EMPLOYEE_MAP[empId];
+            if (!emp) continue;
+            cd[empId] = (cd[empId] ?? emp.interval) - dt;
+            if (cd[empId] <= 0) {
+              cd[empId] = emp.interval;
+              const cur = get();
+              const target = cur.customers
+                .filter((x) => x.state === 'seated' && x.uid !== cur.activeUid && hasIngredients(cur.ingredients, x.recipeId))
+                .sort((a, b) => a.patience - b.patience)[0];
+              if (target) get().completeOrder(target.uid, emp.stars);
+            }
+          }
+          set({ staffCd: cd });
+        }
 
         // end of day — wait for the last guest to walk out (hard cap +25s)
         if (dayTime >= g.dayLength && (customers.length === 0 || dayTime >= g.dayLength + 25)) {
@@ -518,6 +552,17 @@ export const useGame = create<GameState>()(
         checkAchievements(get, set);
       },
 
+      hireEmployee: (id) => {
+        const g = get();
+        if (g.employees.includes(id)) return;
+        const emp = EMPLOYEE_MAP[id];
+        if (!emp) return;
+        if (g.coins < emp.cost) { get().pushToast('💰', 'Not enough coins.'); return; }
+        sfx.sparkle();
+        set({ coins: g.coins - emp.cost, savedAt: Date.now(), employees: [...g.employees, id] });
+        get().pushToast('🧑‍🍳', `${emp.name} joined your café!`);
+      },
+
       toggleSetting: (k) => {
         const g = get();
         set({ settings: { ...g.settings, [k]: !g.settings[k] } });
@@ -541,7 +586,8 @@ export function pickPersisted(s: GameState): Persisted {
     totalServed: s.totalServed, totalHappy: s.totalHappy, totalEarned: s.totalEarned,
     perfectDrinks: s.perfectDrinks, dessertsSold: s.dessertsSold,
     ingredients: s.ingredients, upgrades: s.upgrades, theme: s.theme,
-    decorations: s.decorations, cat: s.cat, achievements: s.achievements,
+    decorations: s.decorations, cat: s.cat, employees: s.employees,
+    achievements: s.achievements,
     settings: s.settings, hasSave: s.hasSave, savedAt: s.savedAt,
   };
 }

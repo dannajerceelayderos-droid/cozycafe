@@ -31,6 +31,9 @@ export const DECOR_TILES: Record<string, Tile> = {
   plant: { i: 7, j: 7 },
   floorplant: { i: 0, j: 7 },
   barrel: { i: 7, j: 0 },
+  coatrack: { i: 0, j: 0 },
+  crates: { i: 7, j: 1 },
+  aframe: { i: 1, j: 7 },
 };
 
 export const tileKey = (t: Tile) => `${t.i},${t.j}`;

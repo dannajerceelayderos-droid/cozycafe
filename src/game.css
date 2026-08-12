@@ -590,3 +590,7 @@
   color: var(--ink-faint); text-align: center; max-width: 300px;
   margin-left: auto; margin-right: auto;
 }
+
+/* ---------------- STAFF & DECOR ADDITIONS ---------------- */
+.iso-entity.staff .char-sprite { animation: idleBob 3.6s ease-in-out infinite; }
+.emp-role { color: var(--ink-faint); font-weight: 600; font-size: 0.82rem; }

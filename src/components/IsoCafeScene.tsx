@@ -6,9 +6,13 @@ import {
 } from '../game/iso';
 import CafeCustomer from './CafeCustomer';
 import CatSprite from './CatSprite';
+import CharacterSprite from './CharacterSprite';
+import { EMPLOYEE_MAP } from '../data/employees';
 import { useCatWander } from '../hooks/useCatWander';
 
 const BUNT_COLORS = ['#e7b4ad', '#a7bd97', '#f4d9a0', '#b9d1da', '#f0c3a0', '#c4ddc9'];
+// where hired staff stand, behind the counter (i=0 row)
+const STAFF_TILES: Tile[] = [{ i: 0, j: 3 }, { i: 0, j: 1 }, { i: 0, j: 4 }, { i: 0, j: 2 }];
 const PLANK_OPACITY = [0.13, 0.08, 0.12, 0.09, 0.14, 0.08, 0.11];
 
 /** Anchor an entity's bottom-center at a scene point; z from depth (i+j). */
@@ -48,6 +52,7 @@ export default function IsoCafeScene() {
   const renown = useGame((s) => s.renown);
   const cat = useGame((s) => s.cat);
   const decorations = useGame((s) => s.decorations);
+  const employees = useGame((s) => s.employees);
   const weather = useGame((s) => s.weather);
   const dayTime = useGame((s) => s.dayTime);
   const doorOpenUntil = useGame((s) => s.doorOpenUntil);
@@ -82,6 +87,17 @@ export default function IsoCafeScene() {
           <TileEntity tile={COUNTER_TILES[3]} w={30} zOff={8} dy={-16}><CakeStand /></TileEntity>
         )}
 
+        {/* hired staff working behind the counter */}
+        {employees.map((id, k) => {
+          const emp = EMPLOYEE_MAP[id];
+          if (!emp || k >= STAFF_TILES.length) return null;
+          return (
+            <TileEntity key={id} tile={STAFF_TILES[k]} w={42} zOff={2} className="staff">
+              <CharacterSprite skin={emp.skin} hair={emp.hair} shirt={emp.apron} size={92} />
+            </TileEntity>
+          );
+        })}
+
         {/* tables & unlocked chairs */}
         {TABLES.map((t, k) => (
           <TileEntity key={k} tile={t} w={62} zOff={5}><Table /></TileEntity>
@@ -99,6 +115,9 @@ export default function IsoCafeScene() {
         {decorations.includes('tipjar') && (
           <TileEntity tile={TABLES[1]} w={16} zOff={9} dy={-22}><TipJar /></TileEntity>
         )}
+        {decorations.includes('teapot') && (
+          <TileEntity tile={TABLES[2]} w={20} zOff={9} dy={-22}><Teapot /></TileEntity>
+        )}
 
         {/* floor plant decoration */}
         {decorations.includes('plant') && (
@@ -109,6 +128,15 @@ export default function IsoCafeScene() {
         )}
         {decorations.includes('barrel') && (
           <TileEntity tile={DECOR_TILES.barrel} w={42} zOff={5}><Barrel /></TileEntity>
+        )}
+        {decorations.includes('coatrack') && (
+          <TileEntity tile={DECOR_TILES.coatrack} w={34} zOff={5}><CoatRack /></TileEntity>
+        )}
+        {decorations.includes('crates') && (
+          <TileEntity tile={DECOR_TILES.crates} w={44} zOff={5}><Crates /></TileEntity>
+        )}
+        {decorations.includes('aframe') && (
+          <TileEntity tile={DECOR_TILES.aframe} w={40} zOff={5}><AFrame /></TileEntity>
         )}
 
         {/* the café cat */}
@@ -654,6 +682,80 @@ function Barrel() {
       <ellipse cx="18" cy="14.5" rx="1.6" ry="1.1" fill="#7c5334" transform="rotate(-20 18 14.5)" />
       <ellipse cx="23" cy="15" rx="1.6" ry="1.1" fill="#6b4a2f" transform="rotate(25 23 15)" />
       <ellipse cx="21" cy="13.5" rx="1.6" ry="1.1" fill="#8a5a3a" transform="rotate(10 21 13.5)" />
+    </svg>
+  );
+}
+
+function Teapot() {
+  return (
+    <svg viewBox="0 0 24 18">
+      <ellipse cx="12" cy="16" rx="8" ry="2" fill="rgba(122,79,45,0.22)" style={{ filter: 'blur(1px)' }} />
+      <ellipse cx="12" cy="11" rx="8" ry="6" fill="#e7b4ad" />
+      <ellipse cx="12" cy="10" rx="8" ry="5" fill="#efc3bd" />
+      <path d="M4 11 q-3 -1 -3.5 -4 q2.5 1.4 4.5 2.4 Z" fill="#e7b4ad" />
+      <path d="M20 8 q4 1 3.5 5 q-1.6 -0.4 -3 -1.4" fill="none" stroke="#e7b4ad" strokeWidth="1.8" />
+      <path d="M8 5.5 q4 -3 8 0 Z" fill="#d98f88" />
+      <circle cx="12" cy="4.2" r="1.4" fill="#d98f88" />
+      <path d="M6.5 9.5 q5.5 2.5 11 0" stroke="#fff" strokeWidth="0.9" opacity="0.4" fill="none" />
+    </svg>
+  );
+}
+
+function CoatRack() {
+  return (
+    <svg viewBox="0 0 34 84">
+      <ellipse cx="17" cy="80" rx="11" ry="4" fill="rgba(122,79,45,0.22)" style={{ filter: 'blur(2px)' }} />
+      <rect x="15.5" y="12" width="3" height="66" rx="1.5" fill="var(--wood-deep)" />
+      <path d="M17 78 l-8 2 M17 78 l8 2 M17 78 l-6 -2 M17 78 l6 -2" stroke="var(--wood-deep)" strokeWidth="2.4" strokeLinecap="round" />
+      {/* hooks */}
+      <path d="M16 16 q-6 0 -7 5 M18 16 q6 0 7 5" stroke="var(--wood-deep)" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      {/* a hanging coat + scarf */}
+      <path d="M9 22 q-3 14 0 26 q8 3 8 -2 q0 -18 -3 -25 Z" fill="#7e9a6e" />
+      <path d="M9 22 q-3 14 0 26" stroke="#6d8a5c" strokeWidth="1" fill="none" opacity="0.5" />
+      <path d="M25 21 q3 10 -1 16 q-2 -1 -2 -4 q1 -6 0 -11 Z" fill="#e7b4ad" />
+      {/* a little hat on top */}
+      <ellipse cx="17" cy="12" rx="7" ry="2" fill="#c98b5e" />
+      <path d="M12 12 q0 -6 5 -6 q5 0 5 6 Z" fill="#d99b6a" />
+    </svg>
+  );
+}
+
+function Crates() {
+  return (
+    <svg viewBox="0 0 44 46">
+      <ellipse cx="22" cy="42" rx="16" ry="4" fill="rgba(122,79,45,0.22)" style={{ filter: 'blur(2px)' }} />
+      {/* lower crate */}
+      <polygon points="22,20 40,29 22,38 4,29" fill="#cf9a6b" />
+      <polygon points="4,29 22,38 22,44 4,35" fill="#a86f45" />
+      <polygon points="40,29 22,38 22,44 40,35" fill="#b6784f" />
+      <line x1="13" y1="32.5" x2="13" y2="38.5" stroke="#8a5a3a" strokeWidth="1" opacity="0.5" />
+      <line x1="31" y1="32.5" x2="31" y2="38.5" stroke="#8a5a3a" strokeWidth="1" opacity="0.5" />
+      {/* upper crate */}
+      <polygon points="22,6 37,13.5 22,21 7,13.5" fill="#d9a878" />
+      <polygon points="7,13.5 22,21 22,26 7,18.5" fill="#a86f45" />
+      <polygon points="37,13.5 22,21 22,26 37,18.5" fill="#b6784f" />
+      {/* coffee sack on top */}
+      <path d="M17 8 q5 -3 10 0 q1 5 -1 8 q-4 2 -8 0 q-2 -3 -1 -8 Z" fill="#e3d3b0" />
+      <ellipse cx="18" cy="9" rx="1.2" ry="0.8" fill="#7c5334" />
+      <ellipse cx="24" cy="9.6" rx="1.2" ry="0.8" fill="#6b4a2f" />
+    </svg>
+  );
+}
+
+function AFrame() {
+  return (
+    <svg viewBox="0 0 40 46">
+      <ellipse cx="20" cy="43" rx="14" ry="3.5" fill="rgba(122,79,45,0.22)" style={{ filter: 'blur(2px)' }} />
+      {/* back leg */}
+      <polygon points="20,6 30,42 26,42 17,9" fill="var(--wood-deep)" opacity="0.75" />
+      {/* board */}
+      <polygon points="20,4 8,42 24,42 20,4" fill="#4a5450" />
+      <polygon points="20,4 8,42 24,42 20,4" fill="none" stroke="var(--wood-deep)" strokeWidth="2.2" strokeLinejoin="round" />
+      {/* chalk text */}
+      <text x="17" y="18" fontSize="6" fontFamily="var(--font-head)" fill="#f4ecda" textAnchor="middle" transform="rotate(-6 17 18)">Today</text>
+      <line x1="12" y1="24" x2="21" y2="24" stroke="#e7b4ad" strokeWidth="1.4" strokeLinecap="round" transform="rotate(-6 16 24)" />
+      <line x1="11" y1="30" x2="20" y2="30" stroke="#a7bd97" strokeWidth="1.4" strokeLinecap="round" transform="rotate(-6 15 30)" />
+      <line x1="10" y1="36" x2="18" y2="36" stroke="#f4d9a0" strokeWidth="1.4" strokeLinecap="round" transform="rotate(-6 14 36)" />
     </svg>
   );
 }

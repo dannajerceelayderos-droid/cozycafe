@@ -95,6 +95,10 @@ export const DECORATIONS: DecorOption[] = [
   { id: 'candle',    name: 'Table Candle',    emoji: '🕯️', cost: 100 },
   { id: 'floorplant',name: 'Tall Fern',       emoji: '🌿', cost: 190 },
   { id: 'barrel',    name: 'Bean Barrel',     emoji: '🛢️', cost: 140 },
+  { id: 'teapot',    name: 'Teapot',          emoji: '🫖', cost: 120 },
+  { id: 'coatrack',  name: 'Coat Rack',       emoji: '🧥', cost: 170 },
+  { id: 'crates',    name: 'Stacked Crates',  emoji: '📦', cost: 150 },
+  { id: 'aframe',    name: 'Menu Board',      emoji: '🪧', cost: 200 },
 ];
 
 export const LEVELS = [

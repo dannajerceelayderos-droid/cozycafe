@@ -4,6 +4,7 @@ import {
   INGREDIENT_INFO, INGREDIENT_ORDER, UPGRADES, THEMES, DECORATIONS,
   ACHIEVEMENTS, LEVELS,
 } from '../data/misc';
+import { EMPLOYEES } from '../data/employees';
 import type { Ingredient } from '../game/types';
 
 // ============================================================
@@ -50,9 +51,11 @@ export function ShopPanel() {
   const coins = useGame((s) => s.coins);
   const upgrades = useGame((s) => s.upgrades);
   const cat = useGame((s) => s.cat);
+  const employees = useGame((s) => s.employees);
   const buyUpgrade = useGame((s) => s.buyUpgrade);
   const buyIngredient = useGame((s) => s.buyIngredient);
   const adoptCat = useGame((s) => s.adoptCat);
+  const hireEmployee = useGame((s) => s.hireEmployee);
 
   return (
     <PanelShell title="Shop" subtitle="little upgrades & supplies" icon="🛍️">
@@ -81,6 +84,25 @@ export function ShopPanel() {
                 onClick={() => buyUpgrade(u.id)}
               >
                 {maxed ? 'Maxed' : <>☕ {next!.cost}</>}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <h4 className="sec-title">🧑‍🍳 Staff <em className="hint-inline">(they auto-serve waiting guests)</em></h4>
+      <div className="shop-grid">
+        {EMPLOYEES.map((e) => {
+          const hired = employees.includes(e.id);
+          return (
+            <div key={e.id} className="shop-card grain">
+              <div className="shop-emoji">🧑‍🍳</div>
+              <div className="shop-main">
+                <strong>{e.name} <span className="emp-role">· {e.role}</span></strong>
+                <small>{e.blurb}</small>
+              </div>
+              <button className="btn primary buy-btn" disabled={hired || coins < e.cost} onClick={() => hireEmployee(e.id)}>
+                {hired ? 'Hired ♥' : <>☕ {e.cost}</>}
               </button>
             </div>
           );
