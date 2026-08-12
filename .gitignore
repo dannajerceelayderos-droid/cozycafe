@@ -7,5 +7,6 @@ dist-ssr
 .vscode/*
 !.vscode/extensions.json
 dist-single
+dist-pet
 cozy-cafe-artifact.html
 _*.mjs
