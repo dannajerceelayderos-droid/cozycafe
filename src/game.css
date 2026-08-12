@@ -594,3 +594,14 @@
 /* ---------------- STAFF & DECOR ADDITIONS ---------------- */
 .iso-entity.staff .char-sprite { animation: idleBob 3.6s ease-in-out infinite; }
 .emp-role { color: var(--ink-faint); font-weight: 600; font-size: 0.82rem; }
+
+/* ---------------- LATTE-ART TRACE MINIGAME ---------------- */
+.trace-svg {
+  width: 158px; height: 158px; max-width: 60vw;
+  border-radius: 50%;
+  touch-action: none; cursor: crosshair;
+  box-shadow: var(--shadow-md), inset 0 2px 6px rgba(120,86,54,0.25);
+  user-select: none; -webkit-user-select: none;
+}
+.trace-start { animation: traceStart 1.2s ease-in-out infinite; transform-origin: center; }
+@keyframes traceStart { 0%,100% { opacity: 0.35; } 50% { opacity: 1; } }

@@ -24,6 +24,7 @@ export default function PrepGame() {
   const activeUid = useGame((s) => s.activeUid);
   const customers = useGame((s) => s.customers);
   const upgrades = useGame((s) => s.upgrades);
+  const reduced = useGame((s) => s.settings.reducedMotion);
   const complete = useGame((s) => s.completeOrder);
   const close = useGame((s) => s.closePrep);
 
@@ -112,7 +113,7 @@ export default function PrepGame() {
                 {flash.label}
               </div>
             ) : (
-              <Mechanic key={idx} step={step} upgrades={upgrades} onDone={onStepDone} />
+              <Mechanic key={idx} step={step} upgrades={upgrades} reduced={reduced} onDone={onStepDone} />
             )}
           </div>
         </div>
@@ -164,10 +165,15 @@ function Cup({ tint, fill, food, emoji }: { tint: string; fill: number; food: bo
 // ------------------------------------------------------------
 // Mechanic dispatcher
 // ------------------------------------------------------------
-function Mechanic({ step, upgrades, onDone }: { step: RecipeStep; upgrades: Record<string, number>; onDone: (a: number) => void }) {
+function Mechanic({ step, upgrades, reduced, onDone }: { step: RecipeStep; upgrades: Record<string, number>; reduced: boolean; onDone: (a: number) => void }) {
   if (step.kind === 'steam') return <HoldSteam label={step.label} bonus={upgrades.milkstation ?? 0} onDone={onDone} />;
   if (step.kind === 'whisk') return <WhiskTap label={step.label} onDone={onDone} />;
   if (step.kind === 'plate') return <PlateTap label={step.label} bonus={upgrades.oven ?? 0} onDone={onDone} />;
+  if (step.kind === 'pour') {
+    // Reduced motion: fall back to a simple timed tap (no dragging required)
+    if (reduced) return <TapTiming label={step.label} bonus={upgrades.machine ?? 0} onDone={onDone} />;
+    return <TraceLatteArt label={step.label} bonus={upgrades.milkstation ?? 0} onDone={onDone} />;
+  }
   return <TapTiming label={step.label} bonus={upgrades.machine ?? 0} onDone={onDone} />;
 }
 
@@ -306,4 +312,128 @@ function WhiskTap({ label, onDone }: { label: string; onDone: (a: number) => voi
 // --- Plate: a couple of well-timed taps ---
 function PlateTap({ label, bonus, onDone }: { label: string; bonus: number; onDone: (a: number) => void }) {
   return <TapTiming label={label} bonus={bonus + 1} onDone={onDone} />;
+}
+
+// --- Latte art: drag to trace the heart guide, pouring the foam ---
+const HEART_PATH = 'M50 80 C14 54 18 22 40 22 C49 22 50 32 50 37 C50 32 51 22 60 22 C82 22 86 54 50 80 Z';
+const TRACE_N = 60;
+
+function TraceLatteArt({ label, bonus, onDone }: { label: string; bonus: number; onDone: (a: number) => void }) {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const guideRef = useRef<SVGPathElement | null>(null);
+  const pts = useRef<{ x: number; y: number }[]>([]);
+  const maxProg = useRef(0);
+  const devSum = useRef(0);
+  const devN = useRef(0);
+  const done = useRef(false);
+  const [ready, setReady] = useState(false);
+  const [tracing, setTracing] = useState(false);
+  const [trail, setTrail] = useState('');
+  const [progress, setProgress] = useState(0);
+  const devTol = 13 + bonus * 3; // upgrades widen forgiveness
+
+  // sample the guide into evenly spaced points
+  useEffect(() => {
+    const path = guideRef.current;
+    if (!path) return;
+    const total = path.getTotalLength();
+    const arr: { x: number; y: number }[] = [];
+    for (let i = 0; i < TRACE_N; i++) {
+      const p = path.getPointAtLength((i / (TRACE_N - 1)) * total);
+      arr.push({ x: p.x, y: p.y });
+    }
+    pts.current = arr;
+    setReady(true);
+  }, []);
+
+  // safety: never soft-lock — finish after 9s with whatever was traced
+  useEffect(() => {
+    const t = setTimeout(() => finish(), 9000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const toLocal = (e: React.PointerEvent) => {
+    const r = svgRef.current!.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 };
+  };
+
+  function finish() {
+    if (done.current) return;
+    done.current = true;
+    const coverage = maxProg.current / (TRACE_N - 1);
+    const avgDev = devN.current ? devSum.current / devN.current : devTol * 2;
+    const devScore = Math.max(0, Math.min(1, 1 - avgDev / devTol));
+    const acc = Math.max(0, Math.min(1, coverage * (0.5 + 0.5 * devScore)));
+    sfx.pour();
+    onDone(acc);
+  }
+
+  function sample(p: { x: number; y: number }) {
+    const g = pts.current;
+    if (!g.length) return;
+    const start = Math.floor(maxProg.current);
+    let bestI = start, bestD = Infinity;
+    for (let i = start; i <= Math.min(TRACE_N - 1, start + 8); i++) {
+      const d = Math.hypot(g[i].x - p.x, g[i].y - p.y);
+      if (d < bestD) { bestD = d; bestI = i; }
+    }
+    if (bestI > maxProg.current) maxProg.current = bestI;
+    devSum.current += bestD; devN.current++;
+    setProgress(maxProg.current / (TRACE_N - 1));
+    if (maxProg.current >= TRACE_N - 1) finish();
+  }
+
+  const onDown = (e: React.PointerEvent) => {
+    if (done.current) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setTracing(true);
+    const p = toLocal(e);
+    setTrail(`M ${p.x} ${p.y}`);
+    sample(p);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    if (!tracing || done.current) return;
+    const p = toLocal(e);
+    setTrail((t) => `${t} L ${p.x} ${p.y}`);
+    sample(p);
+  };
+  const onUp = () => {
+    if (!tracing || done.current) return;
+    setTracing(false);
+    finish();
+  };
+
+  const dot = ready ? pts.current[Math.min(TRACE_N - 1, Math.round(progress * (TRACE_N - 1)))] : null;
+  const start0 = ready ? pts.current[0] : null;
+
+  return (
+    <div className="mech">
+      <p className="mech-label">{label} — trace the heart 🫗</p>
+      <svg ref={svgRef} className="trace-svg" viewBox="0 0 100 100"
+        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+        <defs>
+          <radialGradient id="crema" cx="42%" cy="34%">
+            <stop offset="0%" stopColor="#e6c79a" />
+            <stop offset="100%" stopColor="#a9784b" />
+          </radialGradient>
+        </defs>
+        <circle cx="50" cy="50" r="47" fill="url(#crema)" />
+        <circle cx="50" cy="50" r="47" fill="none" stroke="#fffdf6" strokeWidth="2.5" />
+        {/* dotted guide */}
+        <path ref={guideRef} d={HEART_PATH} fill="none" stroke="#fff6e6" strokeWidth="3"
+          strokeDasharray="3 5" strokeLinecap="round" opacity="0.75" />
+        {/* poured foam trail */}
+        {trail && <path d={trail} fill="none" stroke="#fffdf6" strokeWidth="5.5"
+          strokeLinecap="round" strokeLinejoin="round" />}
+        {/* current pour position */}
+        {dot && !done.current && <circle cx={dot.x} cy={dot.y} r="3.4" fill="#fff" />}
+        {/* start hint */}
+        {start0 && progress < 0.03 && (
+          <circle className="trace-start" cx={start0.x} cy={start0.y} r="4.5" fill="none" stroke="#fff" strokeWidth="2.4" />
+        )}
+      </svg>
+      <div className="mech-hint">{tracing ? 'keep pouring…' : 'drag along the dots ✨'}</div>
+    </div>
+  );
 }
