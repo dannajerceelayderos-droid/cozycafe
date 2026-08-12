@@ -57,25 +57,18 @@ export default function CafeCustomer({ c, onSelect }: Props) {
         </div>
       )}
 
-      {/* order card + patience while seated */}
+      {/* compact order bubble: drink icon + a patience ring */}
       {c.state === 'seated' && (
-        <div className={`order-card grain ${low ? 'order-urgent' : ''}`}>
-          <div className="order-head">
-            <span className="order-emoji">{recipe.emoji}</span>
-            <span className="order-name">{recipe.name}</span>
-          </div>
-          <div className="order-ings">
-            {Object.keys(recipe.ingredients).slice(0, 3).map((k) => (
-              <span key={k} className="ing-dot" title={k}>{INGRE[k as keyof typeof INGRE]}</span>
-            ))}
-          </div>
-          <div className="patience">
-            <span className="pat-heart">{low ? '💗' : '♥'}</span>
-            <div className="pat-track">
-              <div className="pat-fill" style={{ width: `${frac * 100}%`, background: low ? 'var(--bad)' : 'var(--good)' }} />
-            </div>
-          </div>
-          <div className="tap-hint">tap to make ✨</div>
+        <div className={`order-bubble ${low ? 'urgent' : ''}`}>
+          <svg className="pat-ring" viewBox="0 0 46 46" aria-hidden>
+            <circle className="pat-ring-bg" cx="23" cy="23" r="20.5" />
+            <circle
+              className="pat-ring-fg" cx="23" cy="23" r="20.5"
+              style={{ strokeDasharray: RING_C, strokeDashoffset: RING_C * (1 - frac), stroke: low ? 'var(--bad)' : 'var(--good)' }}
+            />
+          </svg>
+          <div className="bubble-face">{recipe.emoji}</div>
+          <span className="bubble-tail" />
         </div>
       )}
 
@@ -90,7 +83,4 @@ export default function CafeCustomer({ c, onSelect }: Props) {
   );
 }
 
-const INGRE = {
-  beans: '🫘', milk: '🥛', matcha: '🍵', chocolate: '🍫', strawberry: '🍓',
-  sugar: '🍯', flour: '🌾', butter: '🧈', lemon: '🍋', blueberry: '🫐',
-} as const;
+const RING_C = 2 * Math.PI * 20.5;

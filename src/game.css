@@ -177,7 +177,7 @@
 .guest-walking .guest-body { animation: walkBob 0.36s ease-in-out infinite; }
 @keyframes walkBob { 50% { transform: translateY(-2.5px); } }
 .guest-seated:hover .guest-body { transform: scale(1.05); }
-.speech, .order-card { pointer-events: none; width: max-content; }
+.speech, .order-card, .order-bubble { pointer-events: none; width: max-content; }
 
 /* speech bubble */
 .speech {
@@ -605,3 +605,39 @@
 }
 .trace-start { animation: traceStart 1.2s ease-in-out infinite; transform-origin: center; }
 @keyframes traceStart { 0%,100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+/* ---------------- COMPACT ORDER BUBBLE + SCENE FOCUS ---------------- */
+.order-bubble {
+  position: relative; width: 46px; height: 46px; margin-bottom: 10px;
+  display: grid; place-items: center;
+  filter: drop-shadow(0 3px 5px rgba(120,86,54,0.22));
+  animation: popIn 0.35s var(--ease-soft);
+}
+.order-bubble .pat-ring { position: absolute; inset: 0; width: 46px; height: 46px; }
+.pat-ring-bg { fill: none; stroke: var(--beige); stroke-width: 3.5; }
+.pat-ring-fg {
+  fill: none; stroke-width: 3.5; stroke-linecap: round;
+  transform: rotate(-90deg); transform-origin: 50% 50%;
+  transition: stroke-dashoffset 0.2s linear, stroke 0.3s;
+}
+.order-bubble .bubble-face {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--card); border: 1.5px solid var(--panel-line);
+  display: grid; place-items: center; font-size: 1.15rem; line-height: 1;
+}
+.order-bubble .bubble-tail {
+  position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%);
+  border: 6px solid transparent; border-top-color: var(--card);
+  filter: drop-shadow(0 1px 0 var(--panel-line));
+}
+.order-bubble.urgent { animation: urgentPulse 0.8s ease-in-out infinite; }
+@keyframes urgentPulse { 50% { transform: translateY(-2px) scale(1.06); } }
+.guest-seated:hover .order-bubble { transform: translateY(-2px) scale(1.06); }
+
+/* soft vignette: frames the room so characters/counter are the focus,
+   and empty wall/floor corners recede. Above entities, below overlays. */
+.cafe-scene::after {
+  content: ''; position: absolute; inset: 0; z-index: 360; pointer-events: none;
+  background: radial-gradient(120% 105% at 50% 42%,
+    rgba(91,70,54,0) 52%, rgba(91,70,54,0.10) 82%, rgba(91,70,54,0.22) 100%);
+}
