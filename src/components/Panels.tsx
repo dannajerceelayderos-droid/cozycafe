@@ -5,6 +5,7 @@ import {
   ACHIEVEMENTS, LEVELS,
 } from '../data/misc';
 import { EMPLOYEES } from '../data/employees';
+import RecipeIcon from './RecipeIcon';
 import type { Ingredient } from '../game/types';
 
 // ============================================================
@@ -24,7 +25,7 @@ export function RecipesPanel() {
           const open = unlocked.has(r.id);
           return (
             <div key={r.id} className={`recipe-card grain ${open ? '' : 'locked'}`} style={{ ['--tint' as any]: r.tint }}>
-              <div className="recipe-emoji">{open ? r.emoji : '🔒'}</div>
+              <div className="recipe-emoji">{open ? <RecipeIcon id={r.id} size={34} /> : '🔒'}</div>
               <div className="recipe-info">
                 <strong>{open ? r.name : '???'}</strong>
                 <small>{open ? `${r.category === 'drink' ? '☕ Drink' : '🍰 Food'} · ${r.price} coins` : `Unlocks at Level ${r.unlockLevel}`}</small>

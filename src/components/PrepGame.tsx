@@ -3,6 +3,7 @@ import { useGame } from '../state/gameStore';
 import { CUSTOMER_MAP } from '../data/customers';
 import { RECIPE_MAP } from '../data/recipes';
 import type { RecipeStep } from '../game/types';
+import RecipeIcon from './RecipeIcon';
 import { sfx } from '../utils/audio';
 
 function labelFor(a: number) {
@@ -82,7 +83,7 @@ export default function PrepGame() {
 
         <div className="prep-header">
           <div className="prep-title">
-            <span className="prep-emoji">{recipe.emoji}</span>
+            <span className="prep-emoji"><RecipeIcon id={recipe.id} size={40} /></span>
             <div>
               <h3>{recipe.name}</h3>
               <small>for {def.name} · {def.title}</small>
@@ -98,7 +99,7 @@ export default function PrepGame() {
         <div className="prep-body">
           {/* Cup illustration filling up */}
           <div className="prep-cup-wrap">
-            <Cup tint={recipe.tint} fill={finishing ? 1 : fillFrac} food={recipe.category === 'food'} emoji={recipe.emoji} />
+            <Cup tint={recipe.tint} fill={finishing ? 1 : fillFrac} food={recipe.category === 'food'} id={recipe.id} />
           </div>
 
           {/* Interaction area */}
@@ -125,12 +126,14 @@ export default function PrepGame() {
 // ------------------------------------------------------------
 // Cup illustration
 // ------------------------------------------------------------
-function Cup({ tint, fill, food, emoji }: { tint: string; fill: number; food: boolean; emoji: string }) {
+function Cup({ tint, fill, food, id }: { tint: string; fill: number; food: boolean; id: string }) {
   if (food) {
     return (
       <div className="food-plate">
         <div className="plate" />
-        <div className="food-emoji" style={{ opacity: 0.3 + fill * 0.7, transform: `scale(${0.7 + fill * 0.4})` }}>{emoji}</div>
+        <div className="food-emoji" style={{ opacity: 0.3 + fill * 0.7, transform: `scale(${0.7 + fill * 0.4})` }}>
+          <RecipeIcon id={id} size={78} />
+        </div>
       </div>
     );
   }

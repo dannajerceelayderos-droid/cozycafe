@@ -1,4 +1,5 @@
 import CharacterSprite from './CharacterSprite';
+import RecipeIcon from './RecipeIcon';
 import type { ActiveCustomer } from '../state/gameStore';
 import { CUSTOMER_MAP } from '../data/customers';
 import { RECIPE_MAP } from '../data/recipes';
@@ -67,7 +68,7 @@ export default function CafeCustomer({ c, onSelect }: Props) {
               style={{ strokeDasharray: RING_C, strokeDashoffset: RING_C * (1 - frac), stroke: low ? 'var(--bad)' : 'var(--good)' }}
             />
           </svg>
-          <div className="bubble-face">{recipe.emoji}</div>
+          <div className="bubble-face"><RecipeIcon id={c.recipeId} size={24} /></div>
           <span className="bubble-tail" />
         </div>
       )}
